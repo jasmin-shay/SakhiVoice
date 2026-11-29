@@ -4,6 +4,7 @@ import { recordingSupported, startRecording, transcribe, shortLang, cloudSpeak, 
 import { t } from "./phrases.js";
 import { detectIntent, hasPayWords, parseAmount, findContact, yesNo, displayName, formatAmount, upiLink, whatsappLink, IOS_UPI_APPS, appUpiLink, parsePhone, spellPhone, formatPhone, parseUpiQr, extractMessage, telLink, detectApp, isHowQuestion, parseCorrection } from "./intent.js";
 import DocCamera from "./DocCamera.jsx";
+import { makeReceiptImage } from "./receipt.js";
 import Scanner from "./Scanner.jsx";
 import Family, { loadFamily } from "./Family.jsx";
 import "./voice.css";
@@ -21,8 +22,8 @@ const BIG_AMOUNT = 5000; // above this, Sakhi confirms twice
 const NEW_PERSON_LIMIT = 2000; // most Sakhi will send to someone not on the family list
 const IS_IOS = typeof navigator !== "undefined" && /iPad|iPhone|iPod/.test(navigator.userAgent);
 // Stages where Sakhi asks a question and waits for an answer
-const QUESTION_STAGES = new Set(["msgWho", "msgWhat", "msgConfirm", "callWho", "callConfirm", "docAsk", "confirmNumber", "askNumber", "askName", "askAmount", "choose", "suggest", "pickPerson", "confirm", "confirmBig", "didItGo", "share"]);
-const YESNO_STAGES = new Set(["confirm", "confirmBig", "didItGo", "suggest", "confirmNumber", "msgConfirm", "callConfirm"]);
+const QUESTION_STAGES = new Set(["sentCheck", "msgWho", "msgWhat", "msgConfirm", "callWho", "callConfirm", "docAsk", "confirmNumber", "askNumber", "askName", "askAmount", "choose", "suggest", "pickPerson", "confirm", "confirmBig", "didItGo", "share"]);
+const YESNO_STAGES = new Set(["confirm", "confirmBig", "didItGo", "suggest", "confirmNumber", "msgConfirm", "callConfirm", "sentCheck"]);
 // Words for the paper reader
 const NEXT_PAGE = ["next", "another", "அடுத்த", "இன்னொரு", "അടുത്ത", "ഇനിയും", "अगला", "दूसरा"];
 const DONE = ["done", "finish", "finished", "enough", "stop", "முடிந்தது", "போதும்", "മതി", "കഴിഞ്ഞു", "बस", "हो गया"];
@@ -57,6 +58,7 @@ export default function App() {
   const langRef = useRef(lang);
   langRef.current = lang;
   const flowRef = useRef(null);
+  const receiptRef = useRef(null); // receipt picture, made ahead so sharing works straight from the tap
   const chatHistory = useRef([]); // last few questions and answers, so Sakhi can follow a conversation
   const typedRef = useRef(false); // last input came from the text box, so don't open the mic by itself
   const contactsRef = useRef([]);
@@ -147,6 +149,10 @@ export default function App() {
     setHeard(text);
     const l = detected || replyLang(text, langRef.current);
     const f = flowRef.current;
+    if (f?.stage === "shareReady" && yesNo(text)) {
+      if (yesNo(text) === "no") return cancel(l);
+      return say(t(l, "tapToShare", { name: displayName(f.contact, l) }), l);
+    }
     if (f && !["done", "shareReady"].includes(f.stage)) return continueFlow(text, l, f);
     if (f) setFlow(null); // a finished payment: start fresh
     const intent = detectIntent(text);
@@ -211,7 +217,7 @@ export default function App() {
   const onMsgTap = () => {
     const f = flowRef.current;
     if (!f) return;
-    setFlow(null);
+    setFlow({ ...f, stage: "sentWait", sentKind: "msg" });
     window.location.href = whatsappLink(f.contact, f.msg);
   };
 
@@ -473,6 +479,16 @@ export default function App() {
     const answer = yesNo(text);
     f = { ...f, lang: l };
 
+    // After WhatsApp: "Did you press send?"
+    if (f.stage === "sentCheck" || f.stage === "sentWait") {
+      if (answer === "no") {
+        setFlow({ ...f, stage: f.sentKind === "msg" ? "msgReady" : "shareReady" });
+        return say(t(l, "sentRetry"), l);
+      }
+      setFlow(null);
+      return say(t(l, "sentDone"), l, resumeWake);
+    }
+
     // Message, call and paper flows
     if (f.kind) {
       // A different command in the middle ("call Amma"): start that one instead
@@ -655,6 +671,17 @@ export default function App() {
       if (answer === "yes") {
         const time = new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
         setFlow({ ...f, stage: "share", time });
+        receiptRef.current = null;
+        makeReceiptImage({
+          title: t(l, "receiptTitle"),
+          toLabel: t(l, "receiptTo"),
+          amountLabel: t(l, "receiptAmount"),
+          timeLabel: t(l, "receiptTime"),
+          name: displayName(f.contact, l),
+          amount: formatAmount(f.amount),
+          time,
+          upi: f.contact.upi
+        }).then((b) => (receiptRef.current = b));
         return ask(t(l, "paid", { name: displayName(f.contact, l), amount: formatAmount(f.amount) }), l);
       }
       if (answer === "no") {
@@ -667,7 +694,7 @@ export default function App() {
     if (f.stage === "share") {
       if (answer === "yes") {
         setFlow({ ...f, stage: "shareReady" });
-        return say(t(l, "tapToShare"), l);
+        return say(t(l, "tapToShare", { name: displayName(f.contact, l) }), l);
       }
       if (answer === "no") {
         setFlow({ ...f, stage: "done" });
@@ -701,7 +728,15 @@ export default function App() {
   // When the user comes back from the payment app, ask if it went through
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === "visible" && flowRef.current?.stage === "waitReturn") setTimeout(askDidItGo, 800);
+      if (document.visibilityState !== "visible") return;
+      if (flowRef.current?.stage === "waitReturn") setTimeout(askDidItGo, 800);
+      if (flowRef.current?.stage === "sentWait")
+        setTimeout(() => {
+          const f = flowRef.current;
+          if (f?.stage !== "sentWait") return;
+          setFlow({ ...f, stage: "sentCheck" });
+          ask(t(f.lang, "sentCheck"), f.lang);
+        }, 800);
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
@@ -711,8 +746,14 @@ export default function App() {
     const f = flowRef.current;
     if (!f) return;
     const msg = t(f.lang, "shareText", { amount: formatAmount(f.amount), time: f.time });
-    setFlow({ ...f, stage: "done" });
-    window.location.href = whatsappLink(f.contact, msg);
+    setFlow({ ...f, stage: "sentWait", sentKind: "share" });
+    // Send the receipt picture (like a screenshot) through the phone's share menu -> WhatsApp
+    const file = receiptRef.current && new File([receiptRef.current], "sakhi-payment.png", { type: "image/png" });
+    if (file && navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file], text: msg }).catch(() => {});
+    } else {
+      window.location.href = whatsappLink(f.contact, msg); // no picture sharing here: send as text
+    }
   };
 
   // Big Yes / No / name buttons, for anyone who prefers to tap
