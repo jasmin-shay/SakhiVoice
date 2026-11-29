@@ -1,5 +1,8 @@
 import express from "express";
 import cors from "cors";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import { contacts } from "./contacts.js";
 
 const app = express();
@@ -328,6 +331,14 @@ app.post("/api/compose", async (req, res) => {
     res.status(502).json({ error: "could not write the message" });
   }
 });
+
+// Hosting (Render): the built website is copied into ./public and served from here.
+// Docker Compose does not use this; there nginx serves the website.
+const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");
+if (fs.existsSync(PUBLIC)) {
+  app.use(express.static(PUBLIC));
+  app.get(/^\/(?!api\/).*/, (_req, res) => res.sendFile(path.join(PUBLIC, "index.html")));
+}
 
 app.listen(PORT, () => {
   console.log(`Sakhi Voice backend running on port ${PORT}`);
