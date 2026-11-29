@@ -928,7 +928,7 @@ export default function App() {
   }, []);
 
   return (
-    <main className="app">
+    <main className={`app ${flow ? "busy" : ""}`}>
       <header className="brand">
         <h1>Sakhi Voice</h1>
         <p>Just speak, Sakhi does the rest.</p>
@@ -985,7 +985,7 @@ export default function App() {
       )}
 
       {flow?.stage === "docAsk" && (
-        <div className="choices">
+        <div className="choices dock">
           <button className="big" onClick={() => startRead(flow.lang)}>
             {t(flow.lang, "nextPageBtn")}
           </button>
@@ -1003,7 +1003,7 @@ export default function App() {
       )}
 
       {flow?.stage === "msgReady" && (
-        <div className="actions">
+        <div className="actions dock">
           <button className="big go wa" onClick={onMsgTap}>
             {t(flow.lang, "msgBtn")}
           </button>
@@ -1014,7 +1014,7 @@ export default function App() {
       )}
 
       {flow?.stage === "callReady" && (
-        <div className="actions">
+        <div className="actions dock">
           <button className="big go" onClick={onCallTap}>
             {t(flow.lang, "callBtn", { name: displayName(flow.contact, flow.lang) })}
           </button>
@@ -1043,7 +1043,7 @@ export default function App() {
       )}
 
       {flow && YESNO_STAGES.has(flow.stage) && (
-        <div className="choices">
+        <div className="choices dock">
           <button className="big yes" onClick={() => tapAnswer("yes")}>
             {t(flow.lang, "yesBtn")}
           </button>
@@ -1074,7 +1074,7 @@ export default function App() {
       )}
 
       {flow?.stage === "pay" && (
-        <div className="actions">
+        <div className="actions dock">
           {IS_IOS ? (
             // iPhone: one button per UPI app (iPhone has no app list for UPI links)
             IOS_UPI_APPS.map((app) => (
@@ -1094,7 +1094,7 @@ export default function App() {
       )}
 
       {(flow?.stage === "share" || flow?.stage === "shareReady") && (
-        <div className="actions">
+        <div className="actions dock">
           <button className="big go wa" onClick={onShareTap}>
             {t(flow.lang, "shareBtn")}
           </button>
