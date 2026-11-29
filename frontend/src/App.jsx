@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { voiceSupported, LANGS, replyLang, isWakeWord, createListener, speak, stopSpeaking, hasVoice } from "./voice.js";
 import { recordingSupported, startRecording, transcribe, shortLang, cloudSpeak, unlockAudio, stopCloudSpeaking, preloadVoice } from "./cloudVoice.js";
 import { t } from "./phrases.js";
-import { detectIntent, hasPayWords, parseAmount, findContact, yesNo, displayName, formatAmount, upiLink, whatsappLink, IOS_UPI_APPS, appUpiLink, parsePhone, spellPhone, formatPhone, parseUpiQr, extractMessage, telLink } from "./intent.js";
+import { detectIntent, hasPayWords, parseAmount, findContact, yesNo, displayName, formatAmount, upiLink, whatsappLink, IOS_UPI_APPS, appUpiLink, parsePhone, spellPhone, formatPhone, parseUpiQr, extractMessage, telLink, detectApp, isHowQuestion } from "./intent.js";
 import DocCamera from "./DocCamera.jsx";
 import Scanner from "./Scanner.jsx";
 import Family, { loadFamily } from "./Family.jsx";
@@ -57,6 +57,7 @@ export default function App() {
   const langRef = useRef(lang);
   langRef.current = lang;
   const flowRef = useRef(null);
+  const chatHistory = useRef([]); // last few questions and answers, so Sakhi can follow a conversation
   const typedRef = useRef(false); // last input came from the text box, so don't open the mic by itself
   const contactsRef = useRef([]);
   contactsRef.current = family.length ? family : demo;
@@ -154,7 +155,7 @@ export default function App() {
     if (intent === "call") return startCall(text, l);
     if (intent === "message") return startMsg(text, l);
     if (intent === "pay") return startPay(text, l);
-    say(t(l, "notUnderstood"), l, resumeWake);
+    askAI(text, l);
   };
 
   // ---------- WhatsApp message ----------
@@ -308,6 +309,57 @@ export default function App() {
   const endDoc = (l) => {
     setFlow(null); // the paper's text is forgotten here
     say(t(l, "docPrivacy"), l, resumeWake);
+  };
+
+  // ---------- Help with the payment buttons ----------
+
+  const pointToApp = (app, l, f) => {
+    const name = IOS_UPI_APPS.find((a) => a.id === app).label;
+    setFlow({ ...f, stage: "pay", pickedApp: app });
+    if (!IS_IOS) return say(t(l, "androidApp", { app: name }), l);
+    const i = IOS_UPI_APPS.findIndex((a) => a.id === app);
+    say(t(l, "tapAppN", { n: t(l, "ord").split("|")[i], app: name }), l);
+  };
+
+  // ---------- Answer anything, like an AI ----------
+
+  // What is on the screen right now, in plain words, so the AI can say which button to tap
+  const describeScreen = () => {
+    const f = flowRef.current;
+    if (!f) return "Home screen: a big microphone button, a Scan & Pay button, a Read a paper button, and a Family list link.";
+    const who = f.contact ? displayName(f.contact, "en") : "";
+    if (f.stage === "pay")
+      return IS_IOS
+        ? `Paying Rs ${f.amount} to ${who}. Four green buttons from top to bottom: Pay with Google Pay, Pay with PhonePe, Pay with Paytm, Pay with BHIM. Below them a Cancel link. The user taps the button for the app they have, then types their PIN in that app.`
+        : `Paying Rs ${f.amount} to ${who}. One green button "Pay", which opens a list of the UPI apps on the phone. Below it a Cancel link.`;
+    if (["confirm", "confirmBig"].includes(f.stage)) return `Sakhi asked whether to send Rs ${f.amount} to ${who}. Green Yes and red No buttons.`;
+    if (f.stage === "didItGo") return "Sakhi asked whether the payment went through. Yes and No buttons.";
+    if (f.kind === "msg") return `Writing a WhatsApp message to ${who}: "${f.msg || ""}".`;
+    if (f.kind === "call") return `About to call ${who}.`;
+    if (f.kind === "doc") return `A paper was just read. Summary: ${f.summary || ""}`;
+    return `In the middle of: ${f.stage}.`;
+  };
+
+  // Without the key, Sakhi falls back to the simple help sentence
+  const askAI = async (text, l, after) => {
+    if (!cloudRef.current) return say(t(l, "notUnderstood"), l, after || resumeWake);
+    setStatus("thinking");
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, screen: describeScreen(), lang: LANGS[l].code, history: chatHistory.current })
+      });
+      const data = await r.json();
+      if (!r.ok || !data.answer) throw new Error("no answer");
+      chatHistory.current = [...chatHistory.current, { role: "user", content: text }, { role: "assistant", content: data.answer }].slice(-6);
+      // If the AI asked a question, listen for the reply
+      if (after) say(data.answer, l, after);
+      else if (/[?？]\s*$/.test(data.answer) && !IS_IOS && !typedRef.current) say(data.answer, l, () => listen(true));
+      else say(data.answer, l, resumeWake);
+    } catch {
+      say(t(l, "notUnderstood"), l, after || resumeWake);
+    }
   };
 
   // ---------- Pay flow ----------
@@ -472,6 +524,16 @@ export default function App() {
       return;
     }
 
+    // On the payment buttons: "I have Google Pay" or "Which one should I click?" (checked first, since app names contain "pay")
+    if ((f.stage === "pay" || f.stage === "waitReturn") && (detectApp(text) || (isHowQuestion(text) && !parsePhone(text) && !parseAmount(text)))) {
+      const app = detectApp(text);
+      // One app named, not a question ("Google Pay", "I have PhonePe"): point to its button
+      if (app && !isHowQuestion(text)) return pointToApp(app, l, f);
+      // A question ("Which one should I click?"): ask which app they have
+      setFlow({ ...f, stage: "pay" });
+      return ask(t(l, "whichApp"), l);
+    }
+
     // A different kind of command in the middle of a payment ("call Amma"): do that instead
     const other = detectIntent(text);
     if (!answer && other && other !== "pay") {
@@ -553,11 +615,22 @@ export default function App() {
         setFlow({ ...f, stage: "pay" });
         return say(t(l, "tapToPay"), l);
       }
+      // A question in the middle ("Is this safe?"): answer it, then ask again
+      if (cloudRef.current && text.trim().split(/\s+/).length > 2) return askAI(text, l, () => ask(t(l, "yesOrNo"), l));
       return ask(t(l, "yesOrNo"), l);
     }
 
     if (f.stage === "pay" || f.stage === "waitReturn") {
-      if (answer === "no") return cancel(l);
+      // "I have Google Pay" -> tell exactly which button to tap
+      const app = detectApp(text);
+      if (app) return pointToApp(app, l, f);
+      if (answer === "no" && text.trim().split(/\s+/).length <= 2) return cancel(l);
+      // "Which one should I click?" -> ask which app they have
+      if (isHowQuestion(text)) {
+        setFlow({ ...f, stage: "pay" });
+        return ask(t(l, "whichApp"), l);
+      }
+      if (cloudRef.current) return askAI(text, l, resumeWake);
       return say(t(l, "tapToPay"), l);
     }
 
@@ -988,7 +1061,7 @@ export default function App() {
           {IS_IOS ? (
             // iPhone: one button per UPI app (iPhone has no app list for UPI links)
             IOS_UPI_APPS.map((app) => (
-              <button key={app.id} className="big go" onClick={() => onPayTap(app)}>
+              <button key={app.id} className={`big go ${flow.pickedApp === app.id ? "picked" : ""}`} onClick={() => onPayTap(app)}>
                 {t(flow.lang, "payWith", { app: app.label })}
               </button>
             ))

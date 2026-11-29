@@ -130,3 +130,5 @@
 .tools { display: flex; flex-wrap: wrap; gap: 12px; width: min(92vw, 420px); }
 .tools .big { font-size: 20px; padding: 14px; background: #fff; border: 3px solid var(--brand); color: var(--brand); }
 .msg-text { font-size: 22px; margin-top: 8px; line-height: 1.4; }
+
+.big.picked { outline: 5px solid #f1c40f; animation: pulse 1.2s infinite; }

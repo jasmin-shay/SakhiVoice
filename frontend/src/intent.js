@@ -428,3 +428,29 @@ export function telLink(contact) {
   const d = String(contact.phone || "").replace(/\D/g, "");
   return "tel:+" + (d.length === 10 ? "91" + d : d);
 }
+
+// ---------- Which payment app? ----------
+const APP_WORDS = {
+  gpay: ["google pay", "googlepay", "gpay", "g pay", "tez", "ഗൂഗിൾ", "ഗൂഗിള്", "ജിപേ", "கூகுள்", "ஜிபே", "गूगल", "जीपे"],
+  phonepe: ["phonepe", "phone pe", "phonpe", "ഫോൺപേ", "ഫോൺ പേ", "ഫോണ്‍പേ", "போன்பே", "போன் பே", "फोनपे", "फ़ोनपे", "फोन पे"],
+  paytm: ["paytm", "pay tm", "പേടിഎം", "പേ ടി എം", "பேடிஎம்", "पेटीएम"],
+  bhim: ["bhim", "ഭീം", "பீம்", "भीम"]
+};
+
+export function detectApp(text) {
+  const low = text.toLowerCase();
+  return Object.keys(APP_WORDS).find((id) => APP_WORDS[id].some((w) => low.includes(w))) || null;
+}
+
+// "Which one should I click?", "ഏത് ക്ലിക്ക് ചെയ്യണം?", "எது அழுத்தணும்?", "कौन सा दबाऊँ?"
+const HOW_WORDS = [
+  "which", "what", "how", "where", "click", "tap", "press", "button", "app",
+  "edu", "ethu", "eth", "ഏത്", "ഏതാ", "എത്", "എങ്ങനെ", "എവിടെ", "ക്ലിക്ക്", "അമർത്", "തൊട", "ബട്ടൺ", "ആപ്പ്",
+  "எது", "எந்த", "எப்படி", "எங்கே", "கிளிக்", "அழுத்", "பட்டன்", "ஆப்",
+  "कौन", "कौनसा", "कैसे", "कहाँ", "क्लिक", "दबा", "बटन", "ऐप", "konsa", "kaise"
+];
+
+export function isHowQuestion(text) {
+  const low = text.toLowerCase();
+  return HOW_WORDS.some((w) => (/^[a-z]+$/.test(w) ? tokens(text).includes(w) : low.includes(w))) || /\?\s*$/.test(text);
+}

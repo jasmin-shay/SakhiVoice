@@ -291,6 +291,47 @@ app.post("/api/doc-ask", async (req, res) => {
   }
 });
 
+// ---------- Talk like an assistant ----------
+// Any question the rules can't handle: Sakhi answers like an AI, knowing what is on the screen right now.
+app.post("/api/chat", async (req, res) => {
+  if (!SARVAM_KEY) return res.status(503).json({ error: "key not set" });
+  const text = String(req.body?.text || "").slice(0, 800);
+  const screen = String(req.body?.screen || "the home screen").slice(0, 800);
+  const language = LANG_NAMES[String(req.body?.lang || "en-IN")] || "English";
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+  if (!text) return res.status(400).json({ error: "no text" });
+  const messages = [
+    {
+      role: "system",
+      content:
+        "You are Sakhi, a kind voice assistant on the phone of an elderly person in India who is not comfortable with technology. " +
+        `Always reply in ${language}, in simple spoken words, in at most 2 or 3 short sentences. ` +
+        "You can help them send money by UPI, send WhatsApp messages, make calls, scan a shop's QR code and read papers. " +
+        "If they ask how to do something on the screen, tell them exactly which button to tap, using the screen description. " +
+        "If you need to know something to help them, ask one short question. " +
+        "Never ask for or repeat a UPI PIN, OTP or password; tell them to type the PIN only inside their payment app. " +
+        "Never give medical, legal or investment advice; suggest asking a doctor or family member.\n\n" +
+        "What is on the screen now: " + screen
+    },
+    ...history
+      .filter((h) => h && ["user", "assistant"].includes(h.role))
+      .map((h) => ({ role: h.role, content: String(h.content || "").slice(0, 500) })),
+    { role: "user", content: text }
+  ];
+  try {
+    const data = await sarvamJson("/v1/chat/completions", [
+      { model: "sarvam-105b-conversations", messages, temperature: 0.3, max_tokens: 300, reasoning_effort: null },
+      { model: "sarvam-105b-conversations", messages, temperature: 0.3, max_tokens: 300 },
+      { model: "sarvam-105b", messages, temperature: 0.3, max_tokens: 300 }
+    ]);
+    const answer = (data.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
+    res.json({ answer });
+  } catch (e) {
+    console.error("chat failed:", JSON.stringify(e).slice(0, 300));
+    res.status(502).json({ error: "could not answer" });
+  }
+});
+
 // ---------- Write a WhatsApp message from what the user said ----------
 // "Tell Jasna I'm not coming today, and ask her if she is coming" -> "I'm not coming today. Are you coming today?"
 app.post("/api/compose", async (req, res) => {

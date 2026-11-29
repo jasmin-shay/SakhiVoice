@@ -2,6 +2,10 @@
 
 const PHRASES = {
   en: {
+    whichApp: "Which payment app do you have on your phone: Google Pay, PhonePe, Paytm or BHIM?",
+    tapAppN: "Then tap the {n} green button, \"Pay with {app}\".",
+    androidApp: "Tap the green button, then choose {app} from the list that opens.",
+    ord: "first|second|third|fourth",
     docAskHint: "You can ask me anything about this paper. Say \"next page\" for another page, or \"done\".",
     nextPageBtn: "Next page",
     doneBtn: "Done",
@@ -87,6 +91,10 @@ const PHRASES = {
     noVoice: "This device has no voice for this language. Sakhi's reply is shown on screen."
   },
   ta: {
+    whichApp: "உங்கள் போனில் எந்த பணம் செலுத்தும் ஆப் இருக்கிறது: Google Pay, PhonePe, Paytm அல்லது BHIM?",
+    tapAppN: "அப்படியென்றால் {n} பச்சை பட்டனை அழுத்துங்கள், \"{app} மூலம் செலுத்து\".",
+    androidApp: "பச்சை பட்டனை அழுத்தி, வரும் பட்டியலில் {app}-ஐத் தேர்ந்தெடுங்கள்.",
+    ord: "முதல்|இரண்டாவது|மூன்றாவது|நான்காவது",
     docAskHint: "இந்தக் காகிதத்தைப் பற்றி எதையும் கேளுங்கள். இன்னொரு பக்கத்துக்கு \"அடுத்த பக்கம்\", முடிந்தால் \"முடிந்தது\" என்று சொல்லுங்கள்.",
     nextPageBtn: "அடுத்த பக்கம்",
     doneBtn: "முடிந்தது",
@@ -172,6 +180,10 @@ const PHRASES = {
     noVoice: "இந்த சாதனத்தில் தமிழ் குரல் இல்லை. பதில் திரையில் காட்டப்படுகிறது."
   },
   ml: {
+    whichApp: "നിങ്ങളുടെ ഫോണിൽ ഏത് പേയ്മെന്റ് ആപ്പ് ആണ് ഉള്ളത്: Google Pay, PhonePe, Paytm അതോ BHIM?",
+    tapAppN: "എന്നാൽ {n} പച്ച ബട്ടൺ ക്ലിക്ക് ചെയ്യൂ, \"{app} വഴി അടയ്ക്കുക\".",
+    androidApp: "പച്ച ബട്ടൺ അമർത്തി, വരുന്ന ലിസ്റ്റിൽ നിന്ന് {app} തിരഞ്ഞെടുക്കൂ.",
+    ord: "ആദ്യത്തെ|രണ്ടാമത്തെ|മൂന്നാമത്തെ|നാലാമത്തെ",
     docAskHint: "ഈ കടലാസിനെക്കുറിച്ച് എന്തും ചോദിക്കാം. അടുത്ത പേജിന് \"അടുത്ത പേജ്\", കഴിഞ്ഞെങ്കിൽ \"മതി\" എന്ന് പറയൂ.",
     nextPageBtn: "അടുത്ത പേജ്",
     doneBtn: "മതി",
@@ -257,6 +269,10 @@ const PHRASES = {
     noVoice: "ഈ ഉപകരണത്തിൽ മലയാളം ശബ്ദമില്ല. മറുപടി സ്ക്രീനിൽ കാണിക്കുന്നു."
   },
   hi: {
+    whichApp: "आपके फ़ोन में कौन सा भुगतान ऐप है: Google Pay, PhonePe, Paytm या BHIM?",
+    tapAppN: "तो {n} हरा बटन दबाइए, \"{app} से भुगतान करें\"।",
+    androidApp: "हरा बटन दबाइए, फिर खुलने वाली सूची में से {app} चुनिए।",
+    ord: "पहला|दूसरा|तीसरा|चौथा",
     docAskHint: "इस कागज़ के बारे में कुछ भी पूछिए। दूसरे पेज के लिए \"अगला पेज\", और खत्म हो तो \"बस\" बोलिए।",
     nextPageBtn: "अगला पेज",
     doneBtn: "बस",
