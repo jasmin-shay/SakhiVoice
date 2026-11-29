@@ -523,10 +523,10 @@ export default function App() {
           const name = displayName(f.contact, l);
           if (f.kind === "msg") {
             setFlow({ ...f, stage: "msgReady" });
-            return say(t(l, "msgTap"), l);
+            return say(t(l, "msgTap") + " " + t(l, "comeBack"), l);
           }
           setFlow({ ...f, stage: "callReady" });
-          return say(t(l, "callTap", { name }), l);
+          return say(t(l, "callTap", { name }) + " " + t(l, "comeBack"), l);
         }
         return ask(t(l, "yesOrNo"), l);
       }
@@ -646,7 +646,7 @@ export default function App() {
           return ask(t(l, "confirmBig", { amount: formatAmount(f.amount) }), l);
         }
         setFlow({ ...f, stage: "pay" });
-        return say(t(l, "tapToPay"), l);
+        return say(t(l, "tapToPay") + " " + t(l, "comeBack"), l);
       }
       // A question in the middle ("Is this safe?"): answer it, then ask again
       if (cloudRef.current && text.trim().split(/\s+/).length > 2) return askAI(text, l, () => ask(t(l, "yesOrNo"), l));
@@ -694,7 +694,7 @@ export default function App() {
     if (f.stage === "share") {
       if (answer === "yes") {
         setFlow({ ...f, stage: "shareReady" });
-        return say(t(l, "tapToShare", { name: displayName(f.contact, l) }), l);
+        return say(t(l, "tapToShare", { name: displayName(f.contact, l) }) + " " + t(l, "comeBack"), l);
       }
       if (answer === "no") {
         setFlow({ ...f, stage: "done" });

@@ -2,6 +2,7 @@
 
 const PHRASES = {
   en: {
+    comeBack: "When you finish, press the back button to come back to Sakhi.",
     sentCheck: "Did you press send in WhatsApp?",
     sentDone: "Good. It has been sent.",
     sentRetry: "Okay. Tap the green button again, and press the green send arrow at the bottom right.",
@@ -96,6 +97,7 @@ const PHRASES = {
     noVoice: "This device has no voice for this language. Sakhi's reply is shown on screen."
   },
   ta: {
+    comeBack: "முடிந்ததும், பின் பட்டனை அழுத்தி சகிக்கு திரும்பி வாருங்கள்.",
     sentCheck: "WhatsApp-ல் அனுப்பு அழுத்தினீர்களா?",
     sentDone: "நல்லது. அனுப்பப்பட்டது.",
     sentRetry: "சரி. பச்சை பட்டனை மீண்டும் அழுத்தி, கீழே வலது பக்கம் உள்ள பச்சை அம்புக்குறியை அழுத்துங்கள்.",
@@ -190,6 +192,7 @@ const PHRASES = {
     noVoice: "இந்த சாதனத்தில் தமிழ் குரல் இல்லை. பதில் திரையில் காட்டப்படுகிறது."
   },
   ml: {
+    comeBack: "കഴിഞ്ഞാൽ, ബാക്ക് ബട്ടൺ അമർത്തി സഖിയിലേക്ക് തിരിച്ചു വരൂ.",
     sentCheck: "WhatsApp-ൽ അയക്കാനുള്ള ബട്ടൺ അമർത്തിയോ?",
     sentDone: "നന്നായി. അയച്ചു കഴിഞ്ഞു.",
     sentRetry: "ശരി. പച്ച ബട്ടൺ വീണ്ടും അമർത്തി, താഴെ വലതുവശത്തുള്ള പച്ച അമ്പടയാളം അമർത്തൂ.",
@@ -284,6 +287,7 @@ const PHRASES = {
     noVoice: "ഈ ഉപകരണത്തിൽ മലയാളം ശബ്ദമില്ല. മറുപടി സ്ക്രീനിൽ കാണിക്കുന്നു."
   },
   hi: {
+    comeBack: "काम हो जाने पर, पीछे वाला बटन दबाकर सखी पर वापस आइए।",
     sentCheck: "क्या आपने WhatsApp में भेजें दबाया?",
     sentDone: "बढ़िया। भेज दिया गया।",
     sentRetry: "ठीक है। हरा बटन फिर दबाइए, और नीचे दाईं ओर हरा तीर दबाइए।",
