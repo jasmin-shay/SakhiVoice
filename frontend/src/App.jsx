@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { voiceSupported, LANGS, replyLang, isWakeWord, createListener, speak, stopSpeaking, hasVoice } from "./voice.js";
 import { recordingSupported, startRecording, transcribe, shortLang, cloudSpeak, unlockAudio, stopCloudSpeaking, preloadVoice } from "./cloudVoice.js";
 import { t } from "./phrases.js";
-import { detectIntent, hasPayWords, parseAmount, findContact, yesNo, displayName, formatAmount, upiLink, whatsappLink, IOS_UPI_APPS, appUpiLink, parsePhone, spellPhone, formatPhone, parseUpiQr, extractMessage, telLink, detectApp, isHowQuestion } from "./intent.js";
+import { detectIntent, hasPayWords, parseAmount, findContact, yesNo, displayName, formatAmount, upiLink, whatsappLink, IOS_UPI_APPS, appUpiLink, parsePhone, spellPhone, formatPhone, parseUpiQr, extractMessage, telLink, detectApp, isHowQuestion, parseCorrection } from "./intent.js";
 import DocCamera from "./DocCamera.jsx";
 import Scanner from "./Scanner.jsx";
 import Family, { loadFamily } from "./Family.jsx";
@@ -452,7 +452,8 @@ export default function App() {
   };
 
   // Ask for whatever is still missing, then read everything back
-  const nextStep = (f) => {
+  // prefix: something to say first, like "Okay, I changed it to 2 rupees."
+  const nextStep = (f, prefix = "") => {
     const l = f.lang;
     if (!f.amount) {
       setFlow({ ...f, stage: "askAmount" });
@@ -465,7 +466,7 @@ export default function App() {
     }
     setFlow({ ...f, stage: "confirm", choices: null });
     const key = f.contact.isNew ? "confirmNew" : "confirmPay";
-    ask(t(l, key, { name: displayName(f.contact, l), amount: formatAmount(f.amount) }), l);
+    ask((prefix ? prefix + " " : "") + t(l, key, { name: displayName(f.contact, l), amount: formatAmount(f.amount) }), l);
   };
 
   const continueFlow = (text, l, f) => {
@@ -543,7 +544,7 @@ export default function App() {
 
     // A new request in the middle ("send 200 to Amma" instead of yes/no): start that one instead.
     // Only a new amount for the same person ("no, 50") counts as a correction.
-    if (!["askName", "choose", "suggest", "pickPerson", "confirmNumber", "askNumber"].includes(f.stage) && hasPayWords(text)) {
+    if (!["askName", "choose", "suggest", "pickPerson", "confirmNumber", "askNumber", "confirm", "confirmBig"].includes(f.stage) && hasPayWords(text)) {
       const m = findContact(text, contactsRef.current);
       if (parsePhone(text) || !(m.contact && m.contact.id === f.contact?.id)) {
         setFlow(null);
@@ -603,9 +604,25 @@ export default function App() {
     }
 
     if (f.stage === "confirm" || f.stage === "confirmBig") {
-      // Correction: "No, 50, not 500"
-      const amount = parseAmount(text);
-      if (amount && amount !== f.amount) return nextStep({ ...f, amount, bigOk: false });
+      // Corrections: "ഒരു രൂപ വേണ്ട, 2 രൂപ", "No, 50", "Jasmin അല്ല, Jasna" -> change it, say so, and ask again
+      const c = parseCorrection(text, contactsRef.current);
+      const newContact = c.match.contact || c.match.suggest;
+      const personChanged = newContact && newContact.id !== f.contact.id;
+      const amountChanged = c.amount && c.amount !== f.amount;
+      if (c.match.choices && !newContact) return askChoice({ ...f, choices: c.match.choices }, l);
+      if (personChanged || amountChanged) {
+        const g = { ...f, contact: personChanged ? newContact : f.contact, amount: amountChanged ? c.amount : f.amount, bigOk: false };
+        const said = [
+          personChanged ? t(l, "changedPerson", { name: displayName(g.contact, l) }) : "",
+          amountChanged ? t(l, "changedAmount", { amount: formatAmount(g.amount) }) : ""
+        ].filter(Boolean).join(" ");
+        return nextStep(g, said);
+      }
+      // A whole new request ("send 100 to Rahul"): start it fresh
+      if (hasPayWords(text) && !answer && !c.saidNo) {
+        setFlow(null);
+        return startPay(text, l);
+      }
       if (answer === "no") return cancel(l);
       if (answer === "yes") {
         if (f.amount > BIG_AMOUNT && !f.bigOk) {

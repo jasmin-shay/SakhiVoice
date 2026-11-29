@@ -2,6 +2,8 @@
 
 const PHRASES = {
   en: {
+    changedAmount: "Okay, I changed it to {amount} rupees.",
+    changedPerson: "Okay, I changed it to {name}.",
     whichApp: "Which payment app do you have on your phone: Google Pay, PhonePe, Paytm or BHIM?",
     tapAppN: "Then tap the {n} green button, \"Pay with {app}\".",
     androidApp: "Tap the green button, then choose {app} from the list that opens.",
@@ -91,6 +93,8 @@ const PHRASES = {
     noVoice: "This device has no voice for this language. Sakhi's reply is shown on screen."
   },
   ta: {
+    changedAmount: "சரி, {amount} ரூபாயாக மாற்றினேன்.",
+    changedPerson: "சரி, {name} என்று மாற்றினேன்.",
     whichApp: "உங்கள் போனில் எந்த பணம் செலுத்தும் ஆப் இருக்கிறது: Google Pay, PhonePe, Paytm அல்லது BHIM?",
     tapAppN: "அப்படியென்றால் {n} பச்சை பட்டனை அழுத்துங்கள், \"{app} மூலம் செலுத்து\".",
     androidApp: "பச்சை பட்டனை அழுத்தி, வரும் பட்டியலில் {app}-ஐத் தேர்ந்தெடுங்கள்.",
@@ -180,6 +184,8 @@ const PHRASES = {
     noVoice: "இந்த சாதனத்தில் தமிழ் குரல் இல்லை. பதில் திரையில் காட்டப்படுகிறது."
   },
   ml: {
+    changedAmount: "ശരി, {amount} രൂപയാക്കി മാറ്റി.",
+    changedPerson: "ശരി, {name} എന്നാക്കി മാറ്റി.",
     whichApp: "നിങ്ങളുടെ ഫോണിൽ ഏത് പേയ്മെന്റ് ആപ്പ് ആണ് ഉള്ളത്: Google Pay, PhonePe, Paytm അതോ BHIM?",
     tapAppN: "എന്നാൽ {n} പച്ച ബട്ടൺ ക്ലിക്ക് ചെയ്യൂ, \"{app} വഴി അടയ്ക്കുക\".",
     androidApp: "പച്ച ബട്ടൺ അമർത്തി, വരുന്ന ലിസ്റ്റിൽ നിന്ന് {app} തിരഞ്ഞെടുക്കൂ.",
@@ -269,6 +275,8 @@ const PHRASES = {
     noVoice: "ഈ ഉപകരണത്തിൽ മലയാളം ശബ്ദമില്ല. മറുപടി സ്ക്രീനിൽ കാണിക്കുന്നു."
   },
   hi: {
+    changedAmount: "ठीक है, {amount} रुपये कर दिया।",
+    changedPerson: "ठीक है, {name} कर दिया।",
     whichApp: "आपके फ़ोन में कौन सा भुगतान ऐप है: Google Pay, PhonePe, Paytm या BHIM?",
     tapAppN: "तो {n} हरा बटन दबाइए, \"{app} से भुगतान करें\"।",
     androidApp: "हरा बटन दबाइए, फिर खुलने वाली सूची में से {app} चुनिए।",

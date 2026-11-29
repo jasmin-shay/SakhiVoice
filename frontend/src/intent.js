@@ -454,3 +454,55 @@ export function isHowQuestion(text) {
   const low = text.toLowerCase();
   return HOW_WORDS.some((w) => (/^[a-z]+$/.test(w) ? tokens(text).includes(w) : low.includes(w))) || /\?\s*$/.test(text);
 }
+
+// ---------- Corrections: "ഒരു രൂപ വേണ്ട, 2 രൂപ അയക്കൂ", "not 500, 50", "Jasmin അല്ല, Jasna" ----------
+// Indian languages put "no" AFTER the wrong thing ("1 വേണ്ട 2"); English puts "not" BEFORE it ("not 1, 2").
+const NEG_AFTER = ["വേണ്ട", "വേണ്ടാ", "അല്ല", "അല്ലാ", "வேண்டாம்", "வேணாம்", "இல்லை", "இல்ல", "அல்ல", "नहीं", "नही", "मत", "venda", "vendam", "alla", "illa", "nahi", "nahin"];
+const NEG_BEFORE = ["not", "instead"];
+
+// Splits the sentence into parts, drops the parts the user said "no" to,
+// and returns the last amount and person from what is left.
+export function parseCorrection(text, contacts) {
+  const words = text.replace(/[,.!?;:]/g, " ").split(/\s+/).filter(Boolean);
+  const parts = [];
+  let cur = [];
+  let rejectNext = false;
+  for (const w of words) {
+    const low = w.toLowerCase();
+    const after = NEG_AFTER.some((n) => low === n || (!/^[a-z]+$/.test(n) && low.startsWith(n)));
+    if (after) {
+      if (cur.length) parts.push({ text: cur.join(" "), rejected: true });
+      cur = [];
+      continue;
+    }
+    if (NEG_BEFORE.includes(low)) {
+      if (cur.length) parts.push({ text: cur.join(" "), rejected: rejectNext });
+      cur = [];
+      rejectNext = true;
+      continue;
+    }
+    cur.push(w);
+  }
+  if (cur.length) parts.push({ text: cur.join(" "), rejected: rejectNext });
+  // "not 500 50": only the first number after "not" is rejected
+  for (const p of parts) {
+    if (p.rejected && /^\d/.test(p.text) && p.text.split(" ").length > 1 && NEG_BEFORE.length) {
+      const [first, ...rest] = p.text.split(" ");
+      if (rest.some((r) => /\d/.test(r))) {
+        p.text = first;
+        parts.push({ text: rest.join(" "), rejected: false });
+      }
+    }
+  }
+  const kept = parts.filter((p) => !p.rejected);
+  let amount = null;
+  let match = {};
+  for (const p of kept) {
+    const a = parseAmount(p.text);
+    if (a) amount = a;
+    const m = findContact(p.text, contacts);
+    if (m.contact || m.suggest || m.choices) match = m;
+  }
+  const saidNo = parts.some((p) => p.rejected) || /\b(no|nope|wrong)\b/i.test(text);
+  return { amount, match, saidNo };
+}
