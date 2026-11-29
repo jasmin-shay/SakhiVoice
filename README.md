@@ -16,13 +16,20 @@ Then open **http://localhost:8080**.
 
 No API keys are needed. The app starts and shows its main screen without any key. If no AI key is set, it shows "AI key not set" and runs in basic voice mode.
 
-## Optional AI key
+## Optional keys
+
+The app works without any key. Keys only turn on extras.
 
 ```bash
 cp .env.example .env
-# add your key to AI_API_KEY in .env
+# add your keys to .env
 docker compose up --build
 ```
+
+- `SARVAM_API_KEY` (Sarvam AI): Indian voice service. Tamil, Malayalam, Hindi and English listening and speaking work the same on every phone and laptop, including mixed speech. Without it, Sakhi uses the device's built-in voice, which on some devices has no Tamil or Malayalam.
+- `AI_API_KEY`: smarter understanding (later step).
+
+Keys stay on the server. They are never sent to the browser or stored in the code.
 
 ## Run without Docker (development)
 
@@ -35,7 +42,8 @@ Open http://localhost:5173.
 
 ## How to use
 
-- Press and **hold** the big button, speak, then release.
+- **Tap** the big button and speak. Sakhi stops listening when you finish.
+- Or **hold** the button while you talk, then release.
 - On a laptop, **hold the spacebar** to talk.
 - Install it on your phone from the browser menu ("Add to Home screen").
 

@@ -4,6 +4,7 @@ services:
     environment:
       - PORT=4000
       - AI_API_KEY=${AI_API_KEY:-}
+      - SARVAM_API_KEY=${SARVAM_API_KEY:-}
     restart: unless-stopped
 
   frontend:

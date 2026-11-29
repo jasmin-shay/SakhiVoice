@@ -53,6 +53,11 @@ export function createListener({ lang, continuous = false, onText, onInterim, on
   let heard = false;
   let failed = false;
   let partial = ""; // last words heard before the final result
+  let running = false;
+
+  rec.onstart = () => {
+    running = true;
+  };
 
   rec.onresult = (e) => {
     for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -79,6 +84,7 @@ export function createListener({ lang, continuous = false, onText, onInterim, on
   };
 
   rec.onend = () => {
+    running = false;
     if (!heard && !failed && !continuous) {
       // If the button was released before Chrome finished, use the words it already heard
       if (partial) onText?.(partial);
@@ -95,7 +101,14 @@ export function createListener({ lang, continuous = false, onText, onInterim, on
     }
   };
 
-  return { start: safe(() => rec.start()), stop: safe(() => rec.stop()), abort: safe(() => rec.abort()) };
+  return {
+    start: safe(() => rec.start()),
+    stop: safe(() => rec.stop()),
+    abort: safe(() => rec.abort()),
+    get active() {
+      return running;
+    }
+  };
 }
 
 let voices = [];
