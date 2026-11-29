@@ -398,8 +398,30 @@ export function appUpiLink(app, contact, amount) {
   return app.prefix + upiQuery(contact, amount);
 }
 
+function waPhone(contact) {
+  const d = String(contact.phone || "").replace(/\D/g, "");
+  return d.length === 10 ? "91" + d : d;
+}
+
 export function whatsappLink(contact, message) {
-  return `https://wa.me/${contact.phone}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${waPhone(contact)}?text=${encodeURIComponent(message)}`;
+}
+
+// Opens that person's WhatsApp chat directly with the message typed in (the user only presses send).
+// Tries the WhatsApp app first; if it does not open, uses the web link.
+export function openWhatsApp(contact, message) {
+  const app = `whatsapp://send?phone=${waPhone(contact)}&text=${encodeURIComponent(message)}`;
+  const web = whatsappLink(contact, message);
+  let left = false;
+  const onHide = () => {
+    if (document.visibilityState === "hidden") left = true;
+  };
+  document.addEventListener("visibilitychange", onHide);
+  window.location.href = app;
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    if (!left && document.visibilityState === "visible") window.location.href = web;
+  }, 1500);
 }
 
 // ---------- WhatsApp message text ----------

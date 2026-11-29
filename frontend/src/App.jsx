@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { voiceSupported, LANGS, replyLang, isWakeWord, createListener, speak, stopSpeaking, hasVoice } from "./voice.js";
 import { recordingSupported, startRecording, transcribe, shortLang, cloudSpeak, unlockAudio, stopCloudSpeaking, preloadVoice } from "./cloudVoice.js";
 import { t } from "./phrases.js";
-import { detectIntent, hasPayWords, parseAmount, findContact, yesNo, displayName, formatAmount, upiLink, whatsappLink, IOS_UPI_APPS, appUpiLink, parsePhone, spellPhone, formatPhone, parseUpiQr, extractMessage, telLink, detectApp, isHowQuestion, parseCorrection } from "./intent.js";
+import { detectIntent, hasPayWords, parseAmount, findContact, yesNo, displayName, formatAmount, upiLink, whatsappLink, IOS_UPI_APPS, appUpiLink, parsePhone, spellPhone, formatPhone, parseUpiQr, extractMessage, telLink, detectApp, isHowQuestion, parseCorrection, openWhatsApp } from "./intent.js";
 import DocCamera from "./DocCamera.jsx";
 import { makeReceiptImage } from "./receipt.js";
 import Scanner from "./Scanner.jsx";
@@ -64,9 +64,18 @@ export default function App() {
   const contactsRef = useRef([]);
   contactsRef.current = family.length ? family : demo;
 
+  // The phone may close or reload Sakhi while the user is in GPay or WhatsApp.
+  // So the current step is kept for this browser tab, and Sakhi carries on when they come back.
+  // (Papers are never kept.)
   const setFlow = (f) => {
     flowRef.current = f;
     setFlowState(f);
+    try {
+      if (f && f.kind !== "doc") sessionStorage.setItem("sakhi-flow", JSON.stringify(f));
+      else sessionStorage.removeItem("sakhi-flow");
+    } catch {
+      /* storage not available */
+    }
   };
 
   // Load backend config: which optional keys are set
@@ -218,7 +227,7 @@ export default function App() {
     const f = flowRef.current;
     if (!f) return;
     setFlow({ ...f, stage: "sentWait", sentKind: "msg" });
-    window.location.href = whatsappLink(f.contact, f.msg);
+    openWhatsApp(f.contact, f.msg);
   };
 
   // ---------- Call ----------
@@ -743,6 +752,27 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
 
+  // Coming back after the phone reloaded Sakhi: continue from the saved step
+  useEffect(() => {
+    let saved = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem("sakhi-flow") || "null");
+    } catch {
+      saved = null;
+    }
+    if (!saved || !saved.stage) return;
+    setFlow(saved);
+    setTimeout(() => {
+      const f = flowRef.current;
+      if (!f) return;
+      if (f.stage === "waitReturn") askDidItGo();
+      else if (f.stage === "sentWait") {
+        setFlow({ ...f, stage: "sentCheck" });
+        ask(t(f.lang, "sentCheck"), f.lang);
+      }
+    }, 900);
+  }, []);
+
   const onShareTap = () => {
     const f = flowRef.current;
     if (!f) return;
@@ -750,7 +780,7 @@ export default function App() {
     setFlow({ ...f, stage: "sentWait", sentKind: "share" });
     // Known person with a number: open THEIR WhatsApp chat directly, with the payment details typed in
     if (f.contact.phone) {
-      window.location.href = whatsappLink(f.contact, msg);
+      openWhatsApp(f.contact, msg);
       return;
     }
     // No number (for example a shop paid by QR): share the receipt picture through the share menu
