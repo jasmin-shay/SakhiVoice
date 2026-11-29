@@ -2,6 +2,7 @@
 
 const PHRASES = {
   en: {
+    tapToShareDirect: "Tap the green button. WhatsApp will open in {name}'s chat with the payment details ready. Just press the round green send arrow at the bottom right.",
     comeBack: "When you finish, press the back button to come back to Sakhi.",
     sentCheck: "Did you press send in WhatsApp?",
     sentDone: "Good. It has been sent.",
@@ -75,7 +76,7 @@ const PHRASES = {
     receiptTo: "To",
     receiptAmount: "Amount",
     receiptTime: "Time",
-    shareText: "I sent you ₹{amount} through UPI on {time}. Sent with Sakhi Voice.",
+    shareText: "✅ Payment sent\n₹{amount} sent to you through UPI\n🕒 {time}\n\nSent with Sakhi Voice",
     typeHere: "Or type here…",
     send: "Send",
     langNotSupported: "This device can't understand this language by voice yet. Please try English.",
@@ -97,6 +98,7 @@ const PHRASES = {
     noVoice: "This device has no voice for this language. Sakhi's reply is shown on screen."
   },
   ta: {
+    tapToShareDirect: "பச்சை பட்டனை அழுத்துங்கள். பணம் அனுப்பிய விவரத்துடன் {name}-இன் WhatsApp உரையாடல் திறக்கும். கீழே வலது பக்கம் உள்ள பச்சை அனுப்பு அம்புக்குறியை மட்டும் அழுத்துங்கள்.",
     comeBack: "முடிந்ததும், பின் பட்டனை அழுத்தி சகிக்கு திரும்பி வாருங்கள்.",
     sentCheck: "WhatsApp-ல் அனுப்பு அழுத்தினீர்களா?",
     sentDone: "நல்லது. அனுப்பப்பட்டது.",
@@ -192,6 +194,7 @@ const PHRASES = {
     noVoice: "இந்த சாதனத்தில் தமிழ் குரல் இல்லை. பதில் திரையில் காட்டப்படுகிறது."
   },
   ml: {
+    tapToShareDirect: "പച്ച ബട്ടൺ അമർത്തൂ. പണം അയച്ച വിവരവുമായി {name}-ന്റെ WhatsApp ചാറ്റ് തുറക്കും. താഴെ വലതുവശത്തുള്ള പച്ച അമ്പടയാളം മാത്രം അമർത്തിയാൽ മതി.",
     comeBack: "കഴിഞ്ഞാൽ, ബാക്ക് ബട്ടൺ അമർത്തി സഖിയിലേക്ക് തിരിച്ചു വരൂ.",
     sentCheck: "WhatsApp-ൽ അയക്കാനുള്ള ബട്ടൺ അമർത്തിയോ?",
     sentDone: "നന്നായി. അയച്ചു കഴിഞ്ഞു.",
@@ -287,6 +290,7 @@ const PHRASES = {
     noVoice: "ഈ ഉപകരണത്തിൽ മലയാളം ശബ്ദമില്ല. മറുപടി സ്ക്രീനിൽ കാണിക്കുന്നു."
   },
   hi: {
+    tapToShareDirect: "हरा बटन दबाइए। भुगतान की जानकारी के साथ {name} की WhatsApp चैट खुलेगी। बस नीचे दाईं ओर हरा भेजें वाला तीर दबाइए।",
     comeBack: "काम हो जाने पर, पीछे वाला बटन दबाकर सखी पर वापस आइए।",
     sentCheck: "क्या आपने WhatsApp में भेजें दबाया?",
     sentDone: "बढ़िया। भेज दिया गया।",

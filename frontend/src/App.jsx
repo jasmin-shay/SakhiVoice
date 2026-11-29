@@ -694,7 +694,8 @@ export default function App() {
     if (f.stage === "share") {
       if (answer === "yes") {
         setFlow({ ...f, stage: "shareReady" });
-        return say(t(l, "tapToShare", { name: displayName(f.contact, l) }) + " " + t(l, "comeBack"), l);
+        const key = f.contact.phone ? "tapToShareDirect" : "tapToShare";
+        return say(t(l, key, { name: displayName(f.contact, l) }) + " " + t(l, "comeBack"), l);
       }
       if (answer === "no") {
         setFlow({ ...f, stage: "done" });
@@ -747,13 +748,14 @@ export default function App() {
     if (!f) return;
     const msg = t(f.lang, "shareText", { amount: formatAmount(f.amount), time: f.time });
     setFlow({ ...f, stage: "sentWait", sentKind: "share" });
-    // Send the receipt picture (like a screenshot) through the phone's share menu -> WhatsApp
-    const file = receiptRef.current && new File([receiptRef.current], "sakhi-payment.png", { type: "image/png" });
-    if (file && navigator.canShare?.({ files: [file] })) {
-      navigator.share({ files: [file], text: msg }).catch(() => {});
-    } else {
-      window.location.href = whatsappLink(f.contact, msg); // no picture sharing here: send as text
+    // Known person with a number: open THEIR WhatsApp chat directly, with the payment details typed in
+    if (f.contact.phone) {
+      window.location.href = whatsappLink(f.contact, msg);
+      return;
     }
+    // No number (for example a shop paid by QR): share the receipt picture through the share menu
+    const file = receiptRef.current && new File([receiptRef.current], "sakhi-payment.png", { type: "image/png" });
+    if (file && navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], text: msg }).catch(() => {});
   };
 
   // Big Yes / No / name buttons, for anyone who prefers to tap
